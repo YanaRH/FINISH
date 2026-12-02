@@ -1,4 +1,4 @@
-# Document Processing Service (Сервис обработки документов)
+# Document Processing Service (Сервис обработки документов).
 
 Дипломный проект. Production-ready REST API для автоматизации приема, валидации и извлечения текста из документов.
 
