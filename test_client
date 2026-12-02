@@ -1,0 +1,69 @@
+import requests
+import time
+
+# Базовый URL вашего API (в Docker)
+BASE_URL = "http://127.0.0.1:8000/api"
+
+# 1. Данные вашего суперпользователя (которого вы создали в Docker)
+USERNAME = "admin"
+PASSWORD = "12345678"
+
+def test_api():
+    # --- ШАГ 1: Получаем JWT токен ---
+    print("1. Получаем токен...")
+    token_url = f"{BASE_URL}/token/"
+    response = requests.post(token_url, json={"username": USERNAME, "password": PASSWORD})
+
+    if response.status_code != 200:
+        print(f"Ошибка авторизации: {response.text}")
+        return
+
+    token = response.json().get("access")
+    print(f"✅ Токен получен: {token[:20]}...")
+
+    # --- ШАГ 2: Загружаем файл ---
+    print("\n2. Загружаем файл...")
+    headers = {"Authorization": f"Bearer {token}"}
+    upload_url = f"{BASE_URL}/v1/documents/"
+
+    # Создаем временный текстовый файл для теста
+    with open("test.txt", "w", encoding="utf-8") as f:
+        f.write("Привет! Это тестовый текст для проверки Celery и парсинга.")
+
+    files = {"file": open("test.txt", "rb")}
+    data = {"title": "Тестовый документ из кода"}
+
+    response = requests.post(upload_url, headers=headers, data=data, files=files)
+    files["file"].close()
+
+    if response.status_code != 201:
+        print(f"Ошибка загрузки: {response.text}")
+        return
+
+    doc_data = response.json()
+    doc_id = doc_data["id"]
+    print(f"✅ Файл загружен! ID: {doc_id}, Текущий статус: {doc_data['status']}")
+
+    # --- ШАГ 3: Ждем обработки Celery ---
+    print("\n3. Ждем, пока Celery обработает файл...")
+    status_url = f"{BASE_URL}/v1/documents/{doc_id}/"
+
+    for _ in range(10):
+        time.sleep(1)
+        response = requests.get(status_url, headers=headers)
+        if response.status_code == 200:
+            current_status = response.json()["status"]
+            print(f"   Проверка... Статус: {current_status}")
+
+            if current_status == "COMPLETED":
+                print("\n🎉 УСПЕХ! Файл обработан Celery.")
+                print(f"Извлеченный текст:\n{response.json()['extracted_text']}")
+                return
+            elif current_status == "FAILED":
+                print("\n❌ Ошибка обработки файла на стороне Celery.")
+                return
+
+    print("\n⏳ Время ожидания истекло. Статус всё еще:", current_status)
+
+if __name__ == "__main__":
+    test_api()

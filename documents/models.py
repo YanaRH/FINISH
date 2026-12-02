@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.utils import timezone
+from django.contrib.auth import get_user_model
 
 class Document(models.Model):
     class Status(models.TextChoices):
@@ -17,6 +18,13 @@ class Document(models.Model):
         choices=Status.choices,
         default=Status.PENDING,
         verbose_name="Статус"
+
+    )
+    owner = models.ForeignKey(
+        get_user_model(),
+        on_delete=models.CASCADE,
+        related_name='documents',
+        verbose_name="Владелец"
     )
     extracted_text = models.TextField(blank=True, null=True, verbose_name="Извлеченный текст")
     error_message = models.TextField(blank=True, null=True, verbose_name="Сообщение об ошибке")
