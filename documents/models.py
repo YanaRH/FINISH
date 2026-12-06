@@ -7,34 +7,23 @@ class Document(models.Model):
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'В ожидании'
         PROCESSING = 'PROCESSING', 'В обработке'
-        COMPLETED = 'COMPLETED', 'Обработан'
+        COMPLETED = 'COMPLETED', 'Обработан (ожидает проверки)'
+        APPROVED = 'APPROVED', 'Подтвержден админом'  # Для Задачи 3
+        REJECTED = 'REJECTED', 'Отклонен админом'     # Для Задачи 3
         FAILED = 'FAILED', 'Ошибка'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=255, verbose_name="Название документа")
     file = models.FileField(upload_to='documents/%Y/%m/%d/', verbose_name="Файл")
-    status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.PENDING,
-        verbose_name="Статус"
-
-    )
-    owner = models.ForeignKey(
-        get_user_model(),
-        on_delete=models.CASCADE,
-        related_name='documents',
-        verbose_name="Владелец"
-    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     extracted_text = models.TextField(blank=True, null=True, verbose_name="Извлеченный текст")
-    error_message = models.TextField(blank=True, null=True, verbose_name="Сообщение об ошибке")
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
-    processed_at = models.DateTimeField(blank=True, null=True, verbose_name="Дата обработки")
+    error_message = models.TextField(blank=True, null=True)
+    owner = models.ForeignKey(get_user_model(), on_delete=models.CASCADE, related_name='documents', verbose_name="Владелец")
+    created_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         ordering = ['-created_at']
-        verbose_name = "Документ"
-        verbose_name_plural = "Документы"
 
     def complete_processing(self, text: str):
         self.extracted_text = text
@@ -43,4 +32,4 @@ class Document(models.Model):
         self.save(update_fields=['extracted_text', 'status', 'processed_at'])
 
     def __str__(self):
-        return f"{self.title} ({self.id})"
+        return f"{self.title} ({self.status})"

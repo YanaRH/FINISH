@@ -23,3 +23,10 @@
 3. Выполните:
    ```bash
    docker-compose up --build
+   ## 📚 Основные эндпоинты API
+* `POST /api/register/` — Регистрация нового пользователя.
+* `POST /api/token/` — Получение JWT токена (авторизация).
+* `POST /api/v1/documents/` — Загрузка документа (multipart/form-data). Запускает парсинг и отправку email админу.
+* `GET /api/v1/documents/` — Список документов (с пагинацией, фильтрацией по статусу).
+* `GET /api/v1/documents/export-csv/` — Экспорт в CSV.
+* **Django Admin (`/admin/`)** — Панель модератора с кнопками "Подтвердить" и "Отклонить" документы.
